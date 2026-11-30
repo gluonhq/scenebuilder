@@ -1,0 +1,88 @@
+name: MacOs x64 Zip
+
+# There are no OpenJDK builds for macOS x64 since JDK 27, so there is no installer
+# with a bundled runtime for it. This zip contains Scene Builder, the JavaFX runtime
+# for macOS x64 and a launcher script, and runs with a JDK installed by the user.
+#
+# Nothing here needs a macOS runner: the jar is platform independent, and the native
+# libraries of the JavaFX SDK are already signed and notarized.
+
+on:
+  workflow_call:
+    inputs:
+      app-version:
+        required: true
+        type: string
+      project-version:
+        required: true
+        type: string
+      java-release:
+        required: true
+        type: string
+      java-version:
+        required: true
+        type: string
+      javafx-version:
+        required: true
+        type: string
+
+jobs:
+  build:
+    name: macOS x64 zip
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: oracle-actions/setup-java@v1.5.0
+        with:
+          website: jdk.java.net
+          release: ${{ inputs.java-release }}
+          version: ${{ inputs.java-version }}
+
+      - name: Setup JavaFX
+        id: javafx
+        run: |
+          JAVAFX_MAJOR_VERSION=$(echo ${{ inputs.javafx-version }} | cut -d- -f1)
+          echo JAVAFX_MAJOR_VERSION=$JAVAFX_MAJOR_VERSION >> $GITHUB_OUTPUT
+          wget -P /tmp https://download2.gluonhq.com/openjfx/$JAVAFX_MAJOR_VERSION/openjfx-${{ inputs.javafx-version }}_osx-x64_bin-sdk.zip
+          unzip -q /tmp/openjfx-${{ inputs.javafx-version }}_osx-x64_bin-sdk.zip -d /tmp
+
+      - name: Cache Maven packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2
+          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2
+
+      - name: Build and package JAR
+        run: |
+          mvn -B -ntp -q versions:set -DnewVersion=${{ env.APP_VERSION }} -DgenerateBackupPoms=false
+          mvn -B -ntp -q clean package -Dmaven.test.skip=true
+        env:
+          APP_VERSION: ${{ inputs.app-version }}
+
+      - name: Create Zip
+        id: outputfile
+        run: |
+          DIST_NAME=SceneBuilder-${{ env.PROJECT_VERSION }}
+          DIST_DIR=${{ env.INSTALL_DIR }}/$DIST_NAME
+          mkdir -p $DIST_DIR/app $DIST_DIR/javafx
+          cp app/assets/osx/zip/scenebuilder.sh app/assets/osx/zip/README.txt LICENSE.txt $DIST_DIR
+          chmod +x $DIST_DIR/scenebuilder.sh
+          cp app/target/lib/scenebuilder-${{ env.APP_VERSION }}-all.jar app/assets/osx/icon-mac.icns $DIST_DIR/app
+          cp -R ${{ env.JAVAFX_HOME }}/lib ${{ env.JAVAFX_HOME }}/legal $DIST_DIR/javafx
+          (cd ${{ env.INSTALL_DIR }} && zip -q -r $DIST_NAME-mac-x64.zip $DIST_NAME)
+          unzip -l ${{ env.INSTALL_DIR }}/$DIST_NAME-mac-x64.zip
+          echo path=${{ env.INSTALL_DIR }}/$DIST_NAME-mac-x64.zip >> $GITHUB_OUTPUT
+        env:
+          JAVAFX_HOME: /tmp/javafx-sdk-${{ steps.javafx.outputs.JAVAFX_MAJOR_VERSION }}
+          PROJECT_VERSION: ${{ inputs.project-version }}
+          APP_VERSION: ${{ inputs.app-version }}
+          INSTALL_DIR: app/target/install
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: SceneBuilder-${{ inputs.project-version }}-mac-x64.zip
+          path: ${{ steps.outputfile.outputs.path }}

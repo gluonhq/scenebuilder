@@ -291,6 +291,13 @@
                                         </extraProperties>
                                     </artifact>
                                     <artifact>
+                                        <path>{{artifactsDir}}/{{distributionName}}-{{projectVersion}}-mac-x64.zip</path>
+                                        <platform>osx-x86_64</platform>
+                                        <extraProperties>
+                                            <s3GluonPath>scenebuilder/{{s3Path}}/install/mac/{{artifactFile}}</s3GluonPath>
+                                        </extraProperties>
+                                    </artifact>
+                                    <artifact>
                                         <path>{{artifactsDir}}/{{distributionName}}-{{projectVersion}}.msi</path>
                                         <platform>windows-x86_64</platform>
                                         <extraProperties>

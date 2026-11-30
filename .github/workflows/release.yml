@@ -118,6 +118,16 @@ jobs:
       project-version: ${{ needs.precheck.outputs.PROJECT_VERSION }}
       test: true
 
+  mac_x64-bundles:
+    needs: [precheck]
+    uses: ./.github/workflows/bundles-mac_x64.yml
+    with:
+      javafx-version: ${{ needs.precheck.outputs.JAVAFX_VERSION }}
+      java-release: ${{ needs.precheck.outputs.JAVA_RELEASE }}
+      java-version: ${{ needs.precheck.outputs.JAVA_VERSION }}
+      app-version: ${{ needs.precheck.outputs.APP_VERSION }}
+      project-version: ${{ needs.precheck.outputs.PROJECT_VERSION }}
+
   kit-bundles:
     needs: [precheck]
     uses: ./.github/workflows/bundles-kit.yml
@@ -127,7 +137,7 @@ jobs:
       project-version: ${{ needs.precheck.outputs.PROJECT_VERSION }}
 
   release:
-    needs: [precheck, linux-bundles, windows-bundles, mac_aarch64-bundles, kit-bundles]
+    needs: [precheck, linux-bundles, windows-bundles, mac_aarch64-bundles, mac_x64-bundles, kit-bundles]
     runs-on: ubuntu-24.04
     steps:
       - name: Check out repository
