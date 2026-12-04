@@ -93,6 +93,15 @@ jobs:
       project-version: ${{ needs.precheck.outputs.PROJECT_VERSION }}
       test: true
 
+  zip-bundles:
+    needs: [precheck]
+    uses: ./.github/workflows/bundles-zip.yml
+    with:
+      java-release: ${{ needs.precheck.outputs.JAVA_RELEASE }}
+      java-version: ${{ needs.precheck.outputs.JAVA_VERSION }}
+      app-version: ${{ needs.precheck.outputs.APP_VERSION }}
+      project-version: ${{ needs.precheck.outputs.PROJECT_VERSION }}
+
   kit-bundles:
     needs: [precheck]
     uses: ./.github/workflows/bundles-kit.yml
@@ -102,7 +111,7 @@ jobs:
       project-version: ${{ needs.precheck.outputs.PROJECT_VERSION }}
 
   early-access:
-    needs: [precheck, linux-bundles, windows-bundles, mac_aarch64-bundles, kit-bundles]
+    needs: [precheck, linux-bundles, windows-bundles, mac_aarch64-bundles, zip-bundles, kit-bundles]
     if: endsWith(needs.precheck.outputs.PROJECT_VERSION, '-SNAPSHOT')
     runs-on: ubuntu-24.04
     steps:

@@ -1,0 +1,75 @@
+name: Universal Zip
+
+# Platform independent distribution, for the platforms without an installer (like
+# macOS x64, which has no OpenJDK builds since JDK 27). The zip contains only the
+# Scene Builder jar, the launcher scripts and a readme: it includes neither a Java
+# runtime nor the JavaFX runtime, which have to be provided by the user.
+
+on:
+  workflow_call:
+    inputs:
+      app-version:
+        required: true
+        type: string
+      project-version:
+        required: true
+        type: string
+      java-release:
+        required: true
+        type: string
+      java-version:
+        required: true
+        type: string
+
+jobs:
+  build:
+    name: Universal zip
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: oracle-actions/setup-java@v1.5.0
+        with:
+          website: jdk.java.net
+          release: ${{ inputs.java-release }}
+          version: ${{ inputs.java-version }}
+
+      - name: Cache Maven packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2
+          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2
+
+      - name: Build and package JAR
+        run: |
+          mvn -B -ntp -q versions:set -DnewVersion=${{ env.APP_VERSION }} -DgenerateBackupPoms=false
+          mvn -B -ntp -q clean package -Dmaven.test.skip=true
+        env:
+          APP_VERSION: ${{ inputs.app-version }}
+
+      - name: Create Zip
+        id: outputfile
+        run: |
+          DIST_NAME=SceneBuilder-${{ env.PROJECT_VERSION }}
+          DIST_DIR=${{ env.INSTALL_DIR }}/$DIST_NAME
+          mkdir -p $DIST_DIR/app
+          cp app/assets/zip/scenebuilder.sh app/assets/zip/scenebuilder.bat app/assets/zip/README.txt LICENSE.txt $DIST_DIR
+          cp app/target/lib/scenebuilder-${{ env.APP_VERSION }}-all.jar app/assets/osx/icon-mac.icns $DIST_DIR/app
+          # Windows line endings for the batch file
+          sed -i 's/\r$//; s/$/\r/' $DIST_DIR/scenebuilder.bat
+          chmod +x $DIST_DIR/scenebuilder.sh
+          (cd ${{ env.INSTALL_DIR }} && zip -q -r $DIST_NAME-universal.zip $DIST_NAME)
+          unzip -l ${{ env.INSTALL_DIR }}/$DIST_NAME-universal.zip
+          echo path=${{ env.INSTALL_DIR }}/$DIST_NAME-universal.zip >> $GITHUB_OUTPUT
+        env:
+          PROJECT_VERSION: ${{ inputs.project-version }}
+          APP_VERSION: ${{ inputs.app-version }}
+          INSTALL_DIR: app/target/install
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: SceneBuilder-${{ inputs.project-version }}-universal.zip
+          path: ${{ steps.outputfile.outputs.path }}

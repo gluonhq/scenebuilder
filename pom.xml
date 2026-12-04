@@ -291,6 +291,12 @@
                                         </extraProperties>
                                     </artifact>
                                     <artifact>
+                                        <path>{{artifactsDir}}/{{distributionName}}-{{projectVersion}}-universal.zip</path>
+                                        <extraProperties>
+                                            <s3GluonPath>scenebuilder/{{s3Path}}/install/{{artifactFile}}</s3GluonPath>
+                                        </extraProperties>
+                                    </artifact>
+                                    <artifact>
                                         <path>{{artifactsDir}}/{{distributionName}}-{{projectVersion}}.msi</path>
                                         <platform>windows-x86_64</platform>
                                         <extraProperties>
