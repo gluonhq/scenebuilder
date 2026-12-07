@@ -26,6 +26,8 @@ Scene Builder is open source, and it is freely licensed under the BSD license.
 The best way to get started with Gluon Scene Builder is by downloading and installing on your developer machine the latest 
 [Scene Builder release](http://gluonhq.com/products/scene-builder/#download).
 
+See [Distributions](#distributions) for the available installers, and for the universal zip in case there is no installer for your platform.
+
 See the [documentation](http://docs.gluonhq.com/scenebuilder/) about the new features recently included.
 
 For community support, go to [StackOverflow](https://stackoverflow.com/questions/tagged/scenebuilder).
@@ -80,13 +82,54 @@ Then Scene Builder can be started with Maven:
 Alternatively, you can run the partial shadow jar in the classpath, providing you have downloaded the JavaFX SDK from [here](https://gluonhq.com/products/javafx/):
 
 ```
-java \ 
+java \
 --module-path /path/to/javafx-sdk-$javafxVersion/lib \
---add-modules javafx.web,javafx.fxml,javafx.swing,javafx.media \
+--add-modules javafx.fxml,javafx.media,javafx.swing,javafx.web \
 --add-opens=javafx.fxml/javafx.fxml=ALL-UNNAMED \
+--enable-native-access=javafx.graphics,javafx.media,javafx.web,ALL-UNNAMED \
+--sun-misc-unsafe-memory-access=allow \
+-Djavafx.allowjs=true \
 -cp app/target/lib/scenebuilder-$version-all.jar \
 com.oracle.javafx.scenebuilder.app.SceneBuilderApp
 ```
+
+## Distributions ##
+
+Scene Builder is distributed as a set of installers, that include everything that is needed to run it, and as a universal zip, for the platforms without an installer.
+
+Both can be downloaded from:
+
+* The [downloads page](https://gluonhq.com/products/scene-builder/#download) of the Gluon website, for the latest release
+* The [GitHub releases](https://github.com/gluonhq/scenebuilder/releases) page, for the latest release, the latest early access build, and the older releases
+
+### Installers ###
+
+The installers bundle Scene Builder with the Java and JavaFX runtimes, so nothing else has to be installed. They are available for:
+
+* Windows (x64): `msi`
+* macOS (Apple Silicon): `dmg`
+* Linux (x64): `deb` and `rpm`
+
+### Universal zip ###
+
+If there is no installer for your platform, like macOS on Intel (x64), you can use the universal zip instead. It contains only Scene Builder and a launcher script: it includes neither a Java runtime nor the JavaFX runtime, so it runs on any platform for which you have both.
+
+These are the requirements:
+
+* A JDK 25 or later
+* JavaFX 25 or later for your platform: either the JavaFX SDK, that can be downloaded from [here](https://gluonhq.com/products/javafx/), or a JDK that already bundles JavaFX
+
+Download `SceneBuilder-$version-universal.zip` and unzip it. Then open a terminal in the `SceneBuilder-$version` folder, and run `./scenebuilder.sh` on Linux or macOS, and `scenebuilder.bat` on Windows.
+
+The script looks for the JDK in the `JAVA_HOME` environment variable, then in the JDKs registered in the system (macOS only), and finally in the `PATH`.
+
+Unless the JDK bundles JavaFX, the script looks for the JavaFX SDK in the `PATH_TO_FX` environment variable (set to the `lib` folder of the SDK), then in the `JAVAFX_HOME` environment variable (set to the folder of the SDK), and finally in a `javafx-sdk-$javafxVersion` folder unzipped next to the script. For instance:
+
+```
+JAVA_HOME=/path/to/jdk PATH_TO_FX=/path/to/javafx-sdk-$javafxVersion/lib ./scenebuilder.sh
+```
+
+One or more FXML files can be passed as arguments, to open them directly. See the `README.txt` file included in the zip for more details.
 
 ## Scene Builder components ##
 
